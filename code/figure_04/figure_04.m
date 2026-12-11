@@ -22,7 +22,7 @@ function fig = figure_04()
         ax = nexttile(layout);
         hold(ax,'on');
         set(ax,'XScale','log','YScale','log','TickDir','out','TickLabelInterpreter','latex', ...
-            'Box','on');
+            'Box','on','XTickLabelRotation',0);
         pbaspect(ax,[1 1 1]);
         rows = data(data.sweep==panels(i),:);
         p = rows(rows.method=="Phase-driven",:);
