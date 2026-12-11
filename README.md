@@ -11,7 +11,7 @@ addpath('code')
 run_numerics
 ```
 
-All 19 data panels have square plotting axes. Figures 2 and 3 use the original two-row layout, and the three resource panels share one horizontal row. The three computations write their PDFs and numerical data into their respective folders. To regenerate one figure, add its folder and the common code folder to the path, then call its identically named function. For example, `addpath('code','code/figure_04'); figure_04` regenerates the resource scan. The experiments use deterministic grids. The expected cost of randomized final amplification is bounded analytically.
+All 19 data panels have square plotting axes. Figures 2 and 3 use the original two-row layout, and the three resource panels share one horizontal row. In the paper, Figure 3 occupies the full text width and Figure 4 occupies three quarters of it. At these widths the two figures have the same plot-box size, tick font and legend font. The three computations write their PDFs and numerical data into their respective folders. To regenerate one figure, add its folder and the common code folder to the path, then call its identically named function. For example, `addpath('code','code/figure_04'); figure_04` regenerates the resource scan. The experiments use deterministic grids. The expected cost of randomized final amplification is bounded analytically.
 
 | Paper figure | Files | Quantity |
 | --- | --- | --- |

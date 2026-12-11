@@ -5,7 +5,9 @@ function fig = figure_04()
     writetable(data,fullfile(folder,'figure_04_data.csv'));
     save(fullfile(folder,'figure_04_data.mat'),'data');
 
-    fig = figure('Position',[0,0,1000,405]);
+    % At three quarters of the text width these axes match Fig. 3's 125-point squares.
+    page_size = [525,246];
+    fig = figure('Units','points','Position',[0,0,page_size]);
     layout = tiledlayout(fig,1,3,'TileSpacing','compact','Padding','compact');
     style = aps_plot_style();
     phase_color = style.phase;
@@ -20,7 +22,7 @@ function fig = figure_04()
         ax = nexttile(layout);
         hold(ax,'on');
         set(ax,'XScale','log','YScale','log','TickDir','out','TickLabelInterpreter','latex', ...
-            'FontSize',style.axes,'Box','on');
+            'Box','on');
         pbaspect(ax,[1 1 1]);
         rows = data(data.sweep==panels(i),:);
         p = rows(rows.method=="Phase-driven",:);
@@ -48,6 +50,7 @@ function fig = figure_04()
         xlabel(ax,xlabels{i},'Interpreter','latex','FontSize',style.label);
         if i==1, ylabel(ax,'Expected query budget','Interpreter','latex','FontSize',style.label); end
         title(ax,titles{i},'Interpreter','latex','FontSize',style.title);
+        ax.FontSize = style.axes;
         xlim(ax,[min(p.x),max(p.x)]);
         if isprop(ax,'Toolbar') && ~isempty(ax.Toolbar), ax.Toolbar.Visible='off'; end
     end
@@ -59,7 +62,8 @@ function fig = figure_04()
     lg.Layout.Tile = 'south';
     set(fig,'PaperPositionMode','auto');
     drawnow;
-    exportgraphics(fig,fullfile(folder,'figure_04.pdf'),'ContentType','vector','Resolution',300);
+    exportgraphics(fig,fullfile(folder,'figure_04.pdf'),'ContentType','vector', ...
+        'Padding','figure','Units','points','Width',page_size(1),'Height',page_size(2));
 end
 
 function h = curve(ax,rows,line_spec,color,style)
