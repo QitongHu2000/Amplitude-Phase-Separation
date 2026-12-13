@@ -1,23 +1,37 @@
 function results = aps_resource_scan()
 % Expected-query upper budgets for specified finite circuits under common access.
-    m0 = [1; 0.15; 0.70];
-    m0 = m0/norm(m0);
+    % Use the multiscale Bloch case of Fig. 3 in all three panels.
+    bloch.Omega = [0.50; 0.80; 1.10];
+    bloch.T1 = 0.2;
+    bloch.T2 = 0.1;
+    bloch.m0 = [1; 0.15; 0.70];
+    bloch.m0 = bloch.m0/norm(bloch.m0);
     G = 4;  % One a priori norm-ratio upper bound for all three sweeps.
+    accuracy = 1e-4;
+
+    % Panel (b) connects the original rate in (c) to the largest rate in (a).
+    t_ref = bloch.T2;
+    rates = logspace(log10(1/bloch.T2),log10(1/bloch.T2)+3,31);
+    times = logspace(log10(1/rates(end)),log10(t_ref),31);
+    assert(norm(bloch.Omega)*t_ref < log(2));
+    fixed_M = amplitude_order(norm(bloch.Omega)*t_ref,accuracy/(8*G));
     rows = {};
-    for t = logspace(-1,2,31)
-        rows{end+1} = point('time',t,t,10,[0.003;0.004;0],1e-4,m0,G,false); %#ok<AGROW>
+    for t = times
+        rows{end+1} = point('time',t,t,rates(end),bloch,accuracy,G,fixed_M); %#ok<AGROW>
     end
-    for rate = logspace(-1,3,31)
-        rows{end+1} = point('dissipation',rate,1,rate,[0.6;0.8;0],1e-4,m0,G,false); %#ok<AGROW>
+    for rate = rates
+        rows{end+1} = point('dissipation',rate*t_ref,t_ref,rate,bloch,accuracy,G,0); %#ok<AGROW>
     end
     for accuracy = logspace(-2,-8,13)
-        rows{end+1} = point('precision',accuracy,1,10,[0.6;0.8;0],accuracy,m0,G,true); %#ok<AGROW>
+        rows{end+1} = point('precision',accuracy,t_ref,1/bloch.T2,bloch,accuracy,G,0); %#ok<AGROW>
     end
     results = struct2table(vertcat(rows{:}));
 end
 
-function rows = point(sweep,x,t,rate,omega,accuracy,m0,G,include_trotter)
-    A1 = diag([rate,rate,1e-4]);
+function rows = point(sweep,x,t,rate,bloch,accuracy,G,fixed_M)
+    m0 = bloch.m0;
+    omega = bloch.Omega;
+    A1 = diag([rate,rate,1/bloch.T1]);
     A2 = 1i*[0,-omega(3),omega(2);omega(3),0,-omega(1);-omega(2),omega(1),0];
     ref = expm(-(A1+1i*A2)*t)*m0;
     ratio = 1/norm(ref);
@@ -25,15 +39,13 @@ function rows = point(sweep,x,t,rate,omega,accuracy,m0,G,include_trotter)
     assert(ratio <= G && comm > 0);
     args = {A1,A2,t,m0,ref,accuracy,G};
     rows = [phase_point(args{:}); amplitude_point(args{:},comm,0)];
-    if strcmp(sweep,'time')
-        % A uniform order over the whole fixed-generator interval isolates
-        % the time dependence of the dissipative primitive at fixed precision.
-        fixed_M = amplitude_order(norm(A2,2)*100,accuracy/(8*G));
+    if fixed_M > 0
         fixed = amplitude_point(args{:},comm,fixed_M);
+        assert(fixed.M == fixed_M);
         fixed.method = "Amplitude-driven (fixed M)";
         rows(end+1) = fixed;
     end
-    if include_trotter
+    if strcmp(sweep,'precision')
         rows(end+1) = trotter_point(args{:},comm);
     end
     for i = 1:numel(rows)
@@ -46,6 +58,11 @@ function rows = point(sweep,x,t,rate,omega,accuracy,m0,G,include_trotter)
         rows(i).epsilon = accuracy;
         rows(i).norm_ratio = ratio;
         rows(i).ratio_bound = G;
+        rows(i).T1 = bloch.T1;
+        rows(i).T2 = 1/rate;
+        rows(i).Omega_x = omega(1);
+        rows(i).Omega_y = omega(2);
+        rows(i).Omega_z = omega(3);
     end
 end
 

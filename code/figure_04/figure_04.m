@@ -30,18 +30,15 @@ function fig = figure_04()
         hp = curve(ax,p,'o-',phase_color,style);
         ha = curve(ax,a,'s-',amp_color,style);
         if i==1
-            ax.XTick = [0.1,1,10,100];
+            ax.XTick = 10.^(-4:-1);
             f = rows(rows.method=="Amplitude-driven (fixed M)",:);
             hf = plot(ax,f.x,f.queries,'--','Color',amp_color,'LineWidth',1.5);
-            guide_x = [10,100];
-            h1 = plot(ax,guide_x,0.21*p.queries(end)*guide_x/100,'-.','Color',[0.4 0.4 0.4], ...
-                'LineWidth',1.1);
-            h2 = plot(ax,guide_x,0.29*f.queries(end)*sqrt(guide_x/100),':','Color',[0.4 0.4 0.4], ...
-                'LineWidth',1.5);
+            [h1,h2] = slope_guides(ax,p,f);
             legend_axes = ax;
             handles = [hp,ha,hf,h1,h2];
         elseif i==2
-            ax.XTick = [0.1,1,10,100,1000];
+            ax.XTick = 10.^(0:3);
+            slope_guides(ax,p,a);
         elseif i==3
             lt = rows(rows.method=="Lie--Trotter",:);
             curve(ax,lt,'v-',exact_color,style);
@@ -64,6 +61,15 @@ function fig = figure_04()
     drawnow;
     exportgraphics(fig,fullfile(folder,'figure_04.pdf'),'ContentType','vector', ...
         'Padding','figure','Units','points','Width',page_size(1),'Height',page_size(2));
+end
+
+function [h1,h2] = slope_guides(ax,phase,amplitude)
+    % Draw both guides across the full scan. Only the last decade is fitted.
+    x = [min(phase.x),max(phase.x)];
+    relative_x = x/x(end);
+    gray = [0.4 0.4 0.4];
+    h1 = plot(ax,x,phase.queries(end)/4*relative_x,'-.','Color',gray,'LineWidth',1.1);
+    h2 = plot(ax,x,amplitude.queries(end)*4*sqrt(relative_x),':','Color',gray,'LineWidth',1.5);
 end
 
 function h = curve(ax,rows,line_spec,color,style)

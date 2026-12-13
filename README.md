@@ -23,12 +23,22 @@ Figures 2 and 3 use 10,000 time-grid intervals per segment and a normalized, sym
 
 ## Read the resource data
 
+Figure 4 uses the initial magnetization, precession field $(0.50,0.80,1.10)^\top$ and longitudinal relaxation time $T_1=0.2$ of the multiscale case in Figure 3. At $t=0.1$, panel (b) connects the original transverse relaxation time $T_2=0.1$ in panel (c) to $T_2=10^{-4}$ in panel (a). Only the transverse relaxation rate changes in the generator.
+
+| Panel | Quantity varied | Fixed values |
+| --- | --- | --- |
+| (a) | $t$ from $10^{-4}$ to $10^{-1}$ | $T_2=10^{-4}$, $\varepsilon=10^{-4}$ |
+| (b) | $T_2^{-1}$ from $10$ to $10^4$, plotted against $A_{1,\max}t=t/T_2$ | $t=0.1$, $\varepsilon=10^{-4}$ |
+| (c) | $\varepsilon$ from $10^{-2}$ to $10^{-8}$ | $t=0.1$, $T_2=0.1$ |
+
 [The CSV](code/figure_04/figure_04_data.csv) contains one row per implementation and test point. [The finite-budget derivation](code/figure_04/METHODS.md) specifies the polynomial degrees, source-oracle counts, final amplification schedule, and error certificates.
+
+- `T1`, `T2`, `Omega_x`, `Omega_y` and `Omega_z` give the Bloch parameters at each point.
 
 - `sqrtA1_queries` and `A2_queries` include forward and adjoint queries. Their sum is `queries`.
 - `M` is the certified segment order, or the common order on the corresponding dashed curve. `first_core_M` is a separate input-dependent truncation diagnostic.
 - `core_error` is measured against the normalized dense exponential with exact internal matrix primitives. `clocked_core_error` additionally evaluates the amplitude clock polynomial on the small coarse clock. `state_error_bound` includes unresolved finite-primitive and clock errors. `uniform_state_error_bound` is the independent analytical bound. The source checks all required bounds against `epsilon`.
 - `Nt` counts clock segments for each APS method and splitting steps for Lie–Trotter. `Nm` and `NA` describe coherent register sizes. The data include the actual initial-to-final norm ratio at every point.
-- Panels (a) and (b) each contain 31 sample points. Panel (c) contains 13 target precisions. Reported scale exponents use unweighted least squares on logarithms over the intervals specified in the paper. For example, select the time sweep with time at least 10, group by method, and fit `polyfit(log(x),log(queries),1)`.
+- Panels (a) and (b) each contain 31 sample points. Panel (c) contains 13 target precisions. The gray lines of slopes $1$ and $1/2$ span the full horizontal range of (a) and (b). For each method in (a) and (b), apply `polyfit(log(x),log(queries),1)` to the last 11 points, where $10^2\le A_{1,\max}t\le 10^3$. The time interval in (a) is $10^{-2}\le t\le 10^{-1}$. The slopes are 1.00 for phase-driven APS and 0.48 for amplitude-driven APS at fixed order $M=5$. The adaptive order in (a) gives a slope of 0.71. In (c), divide the budget at $10^{-8}$ by the budget at $10^{-2}$ for each method.
 
 The extra numbered MATLAB drawing routines outside Sections V.A–C are provided for reference. The overview comparison following the resource experiment is drawn in TikZ in the manuscript.
