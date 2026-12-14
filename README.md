@@ -1,6 +1,6 @@
 # Amplitude–Phase Separation
 
-MATLAB code and data for the numerical experiments in Section 5 of *Quantum Simulation of Non-Unitary Dynamics via Amplitude-Phase Separation*. Table 2 summarizes the benchmark parameters and resource-scaling results.
+MATLAB code and data for the numerical experiments in Section 5 of *Quantum Simulation of Non-Unitary Dynamics via Amplitude-Phase Separation*. Sections 5.1–5.3 and the captions of Figures 2–4 give the benchmark parameters. Section 5.3 reports the resource-scaling results.
 
 ## Run the experiments
 
