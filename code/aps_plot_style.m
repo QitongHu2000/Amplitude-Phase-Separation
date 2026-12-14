@@ -1,5 +1,5 @@
 function style = aps_plot_style()
-% Shared Section V plotting conventions.
+% Shared plotting conventions for Figures 2–4 in Section 5.
     style.phase = aps_color('#f98031');
     style.nonshifted = aps_color('#62bb6d');
     style.amplitude = aps_color('#1764ab');

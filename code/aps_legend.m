@@ -1,5 +1,5 @@
 function lg = aps_legend(ax,handles,labels)
-% Use the original trajectory/error legend style in every Section V panel.
+% Use the original trajectory/error legend style in every Section 5 panel.
     style = aps_plot_style();
     % Reserve a little trailing space for the LaTeX text in vector exports.
     labels = cellfun(@(s) [s,' $\quad$'],labels,'UniformOutput',false);

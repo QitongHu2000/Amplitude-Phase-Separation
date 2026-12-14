@@ -1,5 +1,5 @@
 function run_numerics()
-% Regenerate Section V, including data and the three vector graphics.
+% Regenerate the data and vector graphics for Sections 5.1–5.3 (Figures 2–4).
     folder = fileparts(mfilename('fullpath'));
     addpath(folder,fullfile(folder,'figure_02'),fullfile(folder,'figure_03'),fullfile(folder,'figure_04'));
     previous = get(groot,'DefaultFigureVisible');
