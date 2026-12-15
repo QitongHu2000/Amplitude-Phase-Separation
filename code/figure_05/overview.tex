@@ -1,0 +1,46 @@
+% Bilingual source for both one-column vector diagrams. No manuscript inputs.
+\RequirePackage{fix-cm}
+\documentclass[tikz,border=1.75pt]{standalone}
+\usepackage{iftex,amsmath,amssymb}
+\ifXeTeX
+  \usepackage{xeCJK}
+  \IfFontExistsTF{Songti SC}{
+    \setCJKmainfont{Songti SC}[BoldFont=STSongti-SC-Bold]
+  }{
+    \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{
+      \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]}}
+  \newcommand{\lang}[2]{#2}
+\else
+  \usepackage[T1]{fontenc}
+  \newcommand{\lang}[2]{#1}
+\fi
+\definecolor{phase}{HTML}{B35112}
+\definecolor{amplitude}{HTML}{1764AB}
+\definecolor{ink}{HTML}{203343}
+\definecolor{rule}{HTML}{B4C1C9}
+\begin{document}
+\begin{tikzpicture}[
+  x=1pt,y=1pt, text=ink, font=\fontsize{8.7}{10.8}\selectfont,
+  every node/.style={inner sep=0pt, align=center},
+  cell/.style={rounded corners=2.4pt,line width=.5pt,minimum width=96pt,minimum height=28pt},
+  fixed/.style={cell,draw=orange!80!black,fill=orange!16},
+  varying/.style={cell,draw=amplitude!90,fill=cyan!10},
+  head/.style={font=\bfseries\fontsize{9}{11}\selectfont}]
+  \node[head] at (128,0) {\lang{Coherent part}{相干演化}};
+  \node[head] at (232,0) {\lang{Dissipative part}{耗散演化}};
+  \node[anchor=west] at (0,-23) {\lang{Time-independent}{定常情形}};
+  \node[anchor=west] at (0,-57) {\lang{Time-dependent}{时变情形}};
+  \node[fixed] at (128,-23) {$e^{-iA_2t}$\\\lang{Optimal queries}{最优查询}};
+  \node[fixed] at (232,-23) {$e^{-A_1t}$\\\lang{Square-root scaling}{平方根标度}};
+  \node[varying] at (128,-57) {\lang{Lipschitz $A_2(s)$}{Lipschitz $A_2(s)$}\\\lang{Optimal queries}{最优查询}};
+  \node[varying] at (232,-57) {\lang{Piecewise constant}{分段常值情形}\\$\sqrt{N_t L_{\max}t}+N_t$};
+  \draw[rule,line width=.5pt] (0,-78)--(280,-78);
+  \node[anchor=west,head,text=phase] at (0,-94) {\lang{Phase-driven}{相位驱动}};
+  \node at (180,-94) {$A_p(s)=\mathcal U_p^\dagger(s) A_1(s)\mathcal U_p(s)\succeq 0$\\
+    \lang{Shifted Dyson series}{平移 Dyson 级数}};
+  \draw[rule!70,line width=.4pt] (0,-110)--(280,-110);
+  \node[anchor=west,head,text=amplitude] at (0,-126) {\lang{Amplitude-driven}{振幅驱动}};
+  \node at (180,-126) {$e^{-A_1 r_{k+1}}\bigl(\overleftarrow{\prod_{j=1}^{k}}(-iA_2)e^{-A_1 r_j}\bigr)$\\
+     \lang{Dyson--Phillips series, $r_j\ge0$}{Dyson--Phillips 级数，$r_j\ge0$}};
+\end{tikzpicture}
+\end{document}

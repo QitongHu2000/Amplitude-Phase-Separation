@@ -7,7 +7,7 @@ function run_numerics()
     set(groot,'DefaultFigureVisible','off');
     plots = {@figure_02,@figure_03,@figure_04};
     expected_axes = [8,8,3];
-    expected_legends = [2,1,1];
+    expected_legends = [1,1,1];
     style = aps_plot_style();
     for j = 1:numel(plots)
         fig = plots{j}();

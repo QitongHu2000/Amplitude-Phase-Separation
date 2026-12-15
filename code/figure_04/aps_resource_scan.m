@@ -35,7 +35,9 @@ function rows = point(sweep,x,t,rate,bloch,accuracy,G,fixed_M)
     A2 = 1i*[0,-omega(3),omega(2);omega(3),0,-omega(1);-omega(2),omega(1),0];
     ref = expm(-(A1+1i*A2)*t)*m0;
     ratio = 1/norm(ref);
-    comm = norm(A1*A2-A2*A1,2);
+    % The scan parameters specify this norm, so no commutator oracle is used.
+    comm = abs(rate-1/bloch.T1)*hypot(omega(1),omega(2));
+    assert(abs(norm(A1*A2-A2*A1,2)-comm) < 1e-12*max(1,comm));
     assert(ratio <= G && comm > 0);
     args = {A1,A2,t,m0,ref,accuracy,G};
     rows = [phase_point(args{:}); amplitude_point(args{:},comm,0)];
@@ -85,9 +87,25 @@ function row = phase_point(A1,A2,t,m0,ref,accuracy,G)
     delta = zeros(d);
     for k = 0:M
         delta = delta + 2^(-k)*segment(k*d+(1:d),1:d);
-        v = m0 + power_increment(delta,Nt)*m0;
-        if isnan(first_M) && state_error(v,ref) <= accuracy, first_M = k; end
+        if isnan(first_M)
+            % Test only the direction. A low-order trial may shrink below
+            % realmin even when its normalized direction is well defined.
+            y = m0;
+            for step = 1:Nt
+                y = y + delta*y;
+                ny = norm(y);
+                if ~isfinite(ny) || ny==0, break; end
+                y = y/ny;
+            end
+            if isfinite(ny) && ny>0 && state_error(y,ref)<=accuracy
+                first_M = k;
+            end
+        end
     end
+    % Restore the unscaled, certified vector only once, at order M.
+    % Its norm and raw error enter the two certificates below.
+    v = m0 + power_increment(delta,Nt)*m0;
+    assert(~isnan(first_M) && first_M<=M && norm(v)>0);
     inv = inverse_budget(Nt,6,1/(240*Nt),eta);
     % Two joint-matrix branches use B. Each can make two square-root
     % calls for A1 and one A2 call; no sharing between branches is assumed.
@@ -153,7 +171,7 @@ function row = trotter_point(A1,A2,t,m0,ref,accuracy,G,comm)
 end
 
 function [R,NA,degree] = gaussian_budget(tau,tol)
-    % The Gaussian constants coincide with Remark C.1 for an APS gap.
+    % Appendix C.1.2, Lemma C.2, Eqs. (C7)-(C8) for an APS gap.
     R = 2*sqrt(log((128/6)/tol));
     NA = 2^nextpow2(max(2,(128/6)*R^2*(1+R+sqrt(tau))/tol));
     % Opposite nodes give a cosine of the controlled Hermitian signal.
@@ -219,5 +237,6 @@ function result = power_increment(increment,n)
 end
 
 function value = state_error(v,ref)
+    if ~all(isfinite(v)) || norm(v)==0, value = Inf; return; end
     value = norm(v/norm(v)-ref/norm(ref));
 end

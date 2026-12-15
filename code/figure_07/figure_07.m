@@ -1,14 +1,18 @@
-function figure_07()
+function fig = figure_07()
     % Fig. 7: decay of Fourier coefficients.
+    folder = fileparts(mfilename('fullpath'));
+    style = aps_plot_style();
+    data = table();
     alphas = [0.5, 1, 2, 4, 8];
     eta_max = 20;
     N_eta = 1001;
     tol = 1e-10;
 
     colors1 = [aps_color('#bc141a');aps_color('#f98031');aps_color('#62bb6d');aps_color('#5ca4d0');aps_color('#9390c3')];
-    colors2 = [aps_color('#67030d');aps_color('#c54102');aps_color('#157f3b');aps_color('#1764ab');aps_color('#61409b')];
 
-    figure('Position', [100 100 425 300]);
+    fig = figure('Units','points','Position',[100 100 305 220]);
+    layout = tiledlayout(fig,1,1,'TileSpacing','compact','Padding','compact');
+    ax = nexttile(layout);
     hold on;
 
     plot([0, 5], [-0.85, 5-0.85], '--', 'Color', [0.7,0.7,0.7], 'LineWidth', 1.5);
@@ -16,13 +20,11 @@ function figure_07()
 
     x_fill = [0, 0, 1.2, 2.3, 2.3,0.85];
     y_fill = [0, 1.1, 3.5, 3.5, 1.45,0];
-    fill(x_fill, y_fill, [0.8,0.8,0.8], 'FaceAlpha', 0.3, 'EdgeColor', 'none');
+    band = fill(x_fill, y_fill, [0.93,0.93,0.93], 'FaceAlpha', 1.0, 'EdgeColor', 'none');
 
+    uistack(band,'bottom');
     h_data = gobjects(1, length(alphas));
-    h_fit  = gobjects(1, length(alphas));
 
-    min_result = 10000;
-    max_result = 0;
     for idx = 1:length(alphas)
         alpha = alphas(idx);
 
@@ -38,42 +40,44 @@ function figure_07()
         sign_change = [false, diff(sign(plot_gamma)) ~= 0];
         y_data(unresolved | sign_change) = NaN;
 
-        max_result=max([x_data,max_result]);
-        min_result=min([min(y_data-x_data),min_result]);
-        h_data(idx) = plot(x_data, y_data, 'o-', 'MarkerIndices', 1:8:numel(x_data), 'Color', colors1(idx,:), 'LineWidth', 1.5, 'MarkerSize', 6, 'DisplayName', sprintf('$\\alpha = %.1f$', alpha));
+        h_data(idx) = plot(x_data, y_data, 'o-', 'MarkerIndices', 1:8:numel(x_data), 'Color', colors1(idx,:), 'LineWidth', style.line, 'MarkerSize', style.marker-1, 'DisplayName', sprintf('$\\alpha = %.1f$', alpha));
 
-        valid_fit = find(isfinite(y_data));
-        valid_fit = valid_fit(max(1, end-5):end);
-        fit_x_data = x_data(valid_fit);
-        fit_y_data = y_data(valid_fit);
-        p = polyfit(fit_x_data, fit_y_data, 1);
-        plot_x_data = 0 : 0.1 : max(fit_x_data);
-        plot_y_fit = polyval(p, plot_x_data);
-        plot_x_data = plot_x_data(plot_y_fit>0);
-        plot_y_fit = plot_y_fit(plot_y_fit>0);
-        if(idx<=3)
-            h_fit(idx) = plot(plot_x_data, plot_y_fit, '--', 'Color', colors2(idx,:), 'LineWidth', 1.5);
-        end
+        % Keep signed coefficients, the display mask, and the line breaks.
+        selected = idx_sel(:);
+        sign_gap = false(size(selected));
+        sign_gap(selected) = sign_change(:);
+        below_resolution = false(size(selected));
+        below_resolution(selected) = unresolved(:);
+        loglog_magnitude = NaN(size(selected));
+        loglog_magnitude(selected) = y_data(:);
+        frame = table(repmat(alpha,numel(eta),1),eta(:),gamma(:),selected, ...
+            sign_gap,below_resolution,loglog_magnitude, ...
+            'VariableNames',{'alpha','eta','gamma','selected','sign_gap', ...
+            'below_resolution','display_loglog'});
+        data = [data;frame]; %#ok<AGROW>
     end
 
     xlabel('$\log\eta$', 'Interpreter', 'latex', 'FontSize', 12);
     ylabel('$\log\log|\gamma(\eta)|^{-1}$', 'Interpreter', 'latex', 'FontSize', 12);
     box on;
-    ax = gca;
+    pbaspect(ax,[1 1 1]);
     ax.TickLabelInterpreter = 'latex';
     ax.FontSize = 10;
     xlim([0,2.3]);
     ylim([0,3.5]);
 
-    text(0.25, 2.75, '$\textrm{Slope}=2$', ...
-    'Interpreter', 'latex', 'FontSize', 6, 'Color', [0.4,0.4,0.4]);
-    text(1.5, 0.5, '$\textrm{Slope}=1$', ...
-    'Interpreter', 'latex', 'FontSize', 6, 'Color', [0.4,0.4,0.4]);
+    text(0.10, 3.05, '$\textrm{Slope}\ 2$', ...
+    'Interpreter', 'latex', 'FontSize', style.axes-1, 'Color', [0.4,0.4,0.4]);
+    text(1.40, 0.26, '$\textrm{Slope}\ 1$', ...
+    'Interpreter', 'latex', 'FontSize', style.axes-1, 'Color', [0.4,0.4,0.4]);
 
-    legend(h_data(h_data~=0), 'Location', 'eastoutside', 'Interpreter', 'latex');
-
-    set(gcf, 'PaperPositionMode', 'auto');
-    exportgraphics(gcf, fullfile(fileparts(mfilename('fullpath')), 'figure_07.pdf'), 'Resolution', 300);
+    labels = arrayfun(@(a) sprintf('$\\alpha=%g$',a),alphas,'UniformOutput',false);
+    lg = aps_legend(ax,h_data,labels);
+    lg.Layout.Tile = 'east';
+    if isprop(ax,'Toolbar') && ~isempty(ax.Toolbar), ax.Toolbar.Visible='off'; end
+    writetable(data,fullfile(folder,'figure_07_data.csv'));
+    drawnow;
+    exportgraphics(fig,fullfile(folder,'figure_07.pdf'),'ContentType','vector');
 end
 
 function [eta, gamma_direct] = fourier_transform_robust(alpha, eta_max, N_eta, tol)

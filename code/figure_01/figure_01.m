@@ -1,10 +1,10 @@
-function figure_01()
+function fig = figure_01()
     % Original Figure 1 layout; active MATLAB source for the final manuscript.
     t = linspace(0, 10*pi, 1000);
     u0 = 1;
     u = u0 * exp(-(0.1 + 1i) * t);
 
-    figure('Position', [100, 100, 1000, 400]);
+    fig = figure('Position', [100, 100, 1000, 400]);
     plot(real(u), imag(u), 'Color', [0.5 0.5 0.5], 'LineStyle', '-', 'LineWidth', 1);
     hold on;
     axis equal;
@@ -68,13 +68,13 @@ function figure_01()
     text(-2.6, 0.125, 'Non-Unitary Dynamics', 'Interpreter', 'latex','FontSize',10);
     text(-2.45, -0.175, '$\frac{\mathrm{d}u(t)}{\mathrm{d}t}=-A(t)u(t)$', 'Interpreter', 'latex','FontSize',10);
 
-    rectangle('Position', [1.3, 0.4, 1.39, 0.5], ...
+    rectangle('Position', [1.3, 0.4, 1.465, 0.5], ...
     'Curvature', [0.1/1, 0.1/0.5], ...
     'FaceColor', [0.8 0.8 0.8], ...
     'EdgeColor', [0.4 0.4 0.4], ...
     'LineWidth', 1, ...
     'FaceAlpha', 0.7)
-    text(1.385, 0.65, 'Hermitian Operator', 'Interpreter', 'latex','FontSize',10);
+    text(2.0325, 0.65, 'Hermitian Generator', 'HorizontalAlignment','center', 'Interpreter', 'latex','FontSize',10);
 
     rectangle('Position', [1.3, -0.9, 1.265, 0.5], ...
     'Curvature', [0.1/1, 0.1/0.5], ...
@@ -82,7 +82,7 @@ function figure_01()
     'EdgeColor', [0.4 0.4 0.4], ...
     'LineWidth', 1, ...
     'FaceAlpha', 0.7)
-    text(1.385, -0.65, 'Unitary Operator', 'Interpreter', 'latex','FontSize',10);
+    text(1.9325, -0.65, 'Unitary Phase','HorizontalAlignment','center', 'Interpreter', 'latex','FontSize',10);
 
     myannotation1([-0.75,-0.5],[0,0]);
     myannotation1([0.4515,1.025],[-0.15,-0.475]);
@@ -94,7 +94,7 @@ function figure_01()
     hold off;
 
     set(gcf, 'PaperPositionMode', 'auto');
-    exportgraphics(gcf, fullfile(fileparts(mfilename('fullpath')), 'figure_01.pdf'),'Resolution', 300);
+    exportgraphics(gcf, fullfile(fileparts(mfilename('fullpath')), 'figure_01.pdf'),'ContentType','vector');
 
 end
 

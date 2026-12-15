@@ -1,5 +1,5 @@
 function fig = figure_02()
-    % Original Figure 2 layout; active MATLAB source for the final manuscript.
+    % Figure 2. Probe trajectory and endpoint error on the periodic grid.
     script_dir = fileparts(mfilename('fullpath'));
 
     % 1D advection-diffusion-reaction benchmark for APS.
@@ -59,13 +59,13 @@ function fig = figure_02()
             case_data = regime_result.case_data{case_idx};
 
             nexttile;
-            h_truth = plot(regime_result.t_truth, regime_result.trajectory_values, '-', 'Color', exact_color, 'LineWidth', figure_line_width);
+            plot(regime_result.t_truth, regime_result.trajectory_values, '-', 'Color', exact_color, 'LineWidth', figure_line_width);
             hold on;
-            h_phase = plot(t_samples, case_data.phase_samples_a, 'LineStyle', 'none', 'Marker', 'o', 'Color', phase_color, ...
+            plot(t_samples, case_data.phase_samples_a, 'LineStyle', 'none', 'Marker', 'o', 'Color', phase_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
-            h_phase_nonshifted = plot(t_samples, case_data.phase_nonshifted_samples_a, 'LineStyle', 'none', 'Marker', '^', 'Color', phase_nonshifted_color, ...
+            plot(t_samples, case_data.phase_nonshifted_samples_a, 'LineStyle', 'none', 'Marker', '^', 'Color', phase_nonshifted_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
-            h_amp = plot(t_samples, case_data.amp_samples_a, 'LineStyle', 'none', 'Marker', 's', 'Color', amp_color, ...
+            plot(t_samples, case_data.amp_samples_a, 'LineStyle', 'none', 'Marker', 's', 'Color', amp_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
             hold off;
             box on;
@@ -75,9 +75,6 @@ function fig = figure_02()
             ylabel(probe_label, 'Interpreter', 'latex', 'FontSize', label_font_size);
             title(sprintf('$\\textbf{(%s)}\\; \\textrm{%s},\\ N_t=%d$', trajectory_panel_labels(trajectory_panel_idx), regime_result.label, case_spec.Nt), ...
             'Interpreter', 'latex', 'FontSize', title_font_size);
-            if regime_idx == 1 && case_idx == 1
-                aps_legend(gca,[h_truth, h_phase, h_phase_nonshifted, h_amp], {'Ground truth', 'Phase-driven shifted', 'Phase-driven non-shifted', 'Amplitude-driven'});
-            end
             ax = gca;
             ax.TickLabelInterpreter = 'latex';
             ax.TickDir = 'out';
@@ -101,7 +98,11 @@ function fig = figure_02()
             xlabel('Truncation', 'Interpreter', 'latex', 'FontSize', label_font_size);
             ylabel('$\|u_{\mathrm{APS}}-u_{\mathrm{ref}}\|$', 'Interpreter', 'latex', 'FontSize', label_font_size);
             if regime_idx == 1 && case_idx == 1
-                aps_legend(gca,[h_phase_M, h_phase_nonshifted_M, h_amp_M], {'Phase-driven shifted', 'Phase-driven non-shifted', 'Amplitude-driven'});
+                legend_axes = gca;
+                hold(legend_axes,'on');
+                truth_key = plot(legend_axes,NaN,NaN,'-','Color',exact_color,'LineWidth',style.line);
+                hold(legend_axes,'off');
+                legend_handles = [truth_key,h_phase_M,h_phase_nonshifted_M,h_amp_M];
             end
             ax = gca;
             ax.TickLabelInterpreter = 'latex';
@@ -112,10 +113,16 @@ function fig = figure_02()
         end
     end
 
-    set(fig, 'PaperPositionMode', 'auto');
+    lg = aps_legend(legend_axes,legend_handles, ...
+        {'Ground truth','Phase-driven shifted','Phase-driven non-shifted','Amplitude-driven'});
+    lg.Layout.Tile = 'south';
+    set(fig,'PaperPositionMode','auto');
     drawnow;
-    exportgraphics(fig, fullfile(script_dir, 'figure_02.pdf'), 'Resolution', 300);
-    save(fullfile(script_dir, 'figure_02_data.mat'), 'regime_results', 'regime_specs', 't_samples', 'Nm_shared', 'Nt_cases');
+    exportgraphics(fig, fullfile(script_dir,'figure_02.pdf'),'ContentType','vector');
+    endpoints = aps_endpoint_controls(regime_results,Nm_shared,2,script_dir);
+    samples = aps_trajectory_table(regime_results,t_samples,2,script_dir);
+    save(fullfile(script_dir,'figure_02_data.mat'),'regime_results','regime_specs', ...
+        't_samples','Nm_shared','Nt_cases','endpoints','samples');
 
     %%
 end
@@ -148,6 +155,7 @@ function regime_result = build_figure2_regime_data(regime_spec, D1, D2, u0, prob
 
     regime_result = struct(...
     'label', regime_spec.label, ...
+    'A1', A1, 'A2', A2, 'initial_state', u0, 'indices', probe_index, 'components', "probe", ...
     't_truth', t_truth, ...
     'trajectory_values', trajectory_values, ...
     'trajectory_ylim', trajectory_ylim, ...

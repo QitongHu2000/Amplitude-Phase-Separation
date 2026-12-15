@@ -1,90 +1,60 @@
-function figure_06()
-    % Fig. 6: shifted Dyson truncation scaling.
-    alpha_vals = [1, 2, 4];
-    x          = 0:0.05:1;
-
-    M1 = 0:2:50;
-
-    err1_all = zeros(length(alpha_vals), length(M1), length(x));
-    for idx_alpha = 1:length(alpha_vals)
-        alpha = alpha_vals(idx_alpha);
-
-        for ix = 1:length(x)
-            xi = x(ix);
-
-            y_true = exp(-alpha * xi);
-
-            for i = 1:length(M1)
-                M = M1(i);
-                s = 0;
-                k = M + 1;
-                term = (alpha * (1 - xi))^k / factorial(k);
-                for k = M+1:200
-                    s = s + term;
-                    term = term .* (alpha * (1 - xi)) / (k + 1);
-                end
-                approx = exp(-alpha) * s;
-                err1_all(idx_alpha, i, ix) = abs(approx);
-            end
-        end
+function fig = figure_06()
+% Pointwise shifted Dyson remainder for the order retained through M.
+    folder = fileparts(mfilename('fullpath'));
+    lambda = [1 2 4];
+    x = 0.25;
+    M = (2:2:50)';
+    y = log(M);
+    style = aps_plot_style();
+    data = table();
+    colors = [style.phase; style.nonshifted; aps_color('#5ca4d0')];
+    fits = [aps_color('#c54102'); aps_color('#157f3b'); style.amplitude];
+    fig = figure('Units','points','Position',[100 100 295 219]);
+    layout = tiledlayout(fig,1,1,'TileSpacing','compact','Padding','compact');
+    ax = nexttile(layout);
+    hold(ax,'on');
+    % The boundary lines have prescribed slopes. Only the colored lines
+    % use a least-squares fit. Draw the guides over the complete domain.
+    scan = [0,5.25];
+    top = 1.6358 + scan/2;
+    bottom = scan - 1.2069;
+    fill(ax,[scan,fliplr(scan)],[top,fliplr(bottom)],0.91*[1,1,1], ...
+        'EdgeColor','none','HandleVisibility','off');
+    plot(ax,scan,top,'--',scan,bottom,'--','Color',aps_color('#aaaaaa'), ...
+        'LineWidth',style.line,'HandleVisibility','off');
+    curves = gobjects(1,numel(lambda));
+    for j = 1:numel(lambda)
+        a = lambda(j);
+        % exp(-a*x) P(M+1,a*(1-x)), with P the lower regularized gamma.
+        % gammainc avoids subtracting two nearly equal numbers.
+        tail = exp(-a*x)*gammainc(a*(1-x),M+1,'lower');
+        u = log(-log(tail));
+        assert(all(isfinite(u) & u>=scan(1) & u<=scan(2)));
+        p = polyfit(u,y,1);
+        yfit = polyval(p,u);
+        curves(j) = plot(ax,u,y,'o-','Color',colors(j,:), ...
+            'LineWidth',style.line,'MarkerSize',style.marker,'MarkerFaceColor','none');
+        plot(ax,u,yfit,'--','Color',fits(j,:),'LineWidth',style.line);
+        col = ones(size(M));
+        frame = table(a*col,x*col,M,M+1,tail,u,y,yfit,p(1)*col,p(2)*col, ...
+            'VariableNames',{'lambda','x','M','first_omitted','tail','loglog_inverse_tail', ...
+            'log_M','fit_log_M','slope','intercept'});
+        data = [data; frame]; %#ok<AGROW>
     end
-
-    x_fixed_idx = find(x >= 0.25, 1);
-    if isempty(x_fixed_idx)
-        x_fixed_idx = round(length(x)/2);
-    end
-
-    figure('Position', [100 100 400 300]);
-    t = tiledlayout(1, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
-
-    colors1 = [aps_color('#f98031');aps_color('#62bb6d');aps_color('#5ca4d0')];
-    colors2 = [aps_color('#c54102');aps_color('#157f3b');aps_color('#1764ab')];
-
-    nexttile;
-    hold on;
-
-    plot([0,4.5797], [1.6358,3.9256], '--', 'Color', aps_color('#AAAAAA'), 'LineWidth', 1.5);
-    plot([1.2069,5.0989], [0,3.8920], '--', 'Color', aps_color('#AAAAAA'), 'LineWidth', 1.5);
-
-    x = [0, 0, 4.5797, 5, 5.0989, 1.2069];
-    y = [0, 1.6358, 3.9256, 4, 3.8920, 0];
-
-    fill(x, y, 'b', 'FaceAlpha', 0.3, 'EdgeColor', aps_color('#AAAAAA'), 'FaceColor', aps_color('#AAAAAA'),'LineStyle','none');
-
-    h = gobjects(1, length(alpha_vals));
-    for idx = 1:length(alpha_vals)
-        x_data = log(-log(squeeze(err1_all(idx,:,x_fixed_idx))));
-        y_data = log(M1);
-
-        x_data = x_data(2:end);
-        y_data = y_data(2:end);
-
-        h(idx) = plot(x_data, y_data, 'o-', 'Color', colors1(idx,:), 'LineWidth', 1.5, 'MarkerSize', 6);
-        hold on;
-
-        p = polyfit(x_data, y_data, 1);
-        y_fit = polyval(p, x_data);
-
-        plot(x_data, y_fit, '--', 'Color', colors2(idx,:), 'LineWidth', 1.5);
-    end
-
-    hold off;
-    ylabel('$\log M$','Interpreter','latex');
-    xlabel('$\log\log\varepsilon^{-1}$','Interpreter','latex');
-    xlim([0,5]);
-    xticks([0, 2, 4, 6]);
-    yticks([0, 1, 2, 3, 4]);
-    box on;
-    ax = gca;
-    ax.TickLabelInterpreter = 'latex';
-
-    text(1, 3, '$\textrm{Slope}=\frac{1}{2}$', 'Interpreter', 'latex','FontSize',6,'color',[0.5,0.5,0.5]);
-    text(3, 1.5, '$\textrm{Slope}=1$', 'Interpreter', 'latex','FontSize',6,'color',[0.5,0.5,0.5]);
-
-    lgd = legend(h, {'$\lambda=1$', '$\lambda=2$', '$\lambda=4$'});
-    lgd.Layout.Tile = 'east';
-    lgd.Interpreter = 'latex';
-
-    set(gcf, 'PaperPositionMode', 'auto');
-    exportgraphics(gcf, fullfile(fileparts(mfilename('fullpath')), 'figure_06.pdf'),'Resolution', 300);
+    ylabel(ax,'$\log M$','Interpreter','latex','FontSize',style.label);
+    xlabel(ax,'$\log\log \varepsilon^{-1}$','Interpreter','latex','FontSize',style.label);
+    set(ax,'XLim',scan,'YLim',[0 4.32],'XTick',0:5,'YTick',0:4, ...
+        'TickDir','out','Box','on','TickLabelInterpreter','latex','FontSize',style.axes);
+    pbaspect(ax,[1 1 1]);
+    text(ax,0.38,2.98,'$\textrm{Slope}\ 1/2$','Interpreter','latex', ...
+        'FontSize',style.axes-1,'Color',[0.4 0.4 0.4]);
+    text(ax,3.02,0.99,'$\textrm{Slope}\ 1$','Interpreter','latex', ...
+        'FontSize',style.axes-1,'Color',[0.4 0.4 0.4]);
+    lg = aps_legend(ax,curves,{'$\lambda=1$','$\lambda=2$','$\lambda=4$'});
+    lg.Layout.Tile = 'east';
+    hold(ax,'off');
+    if isprop(ax,'Toolbar') && ~isempty(ax.Toolbar), ax.Toolbar.Visible='off'; end
+    drawnow;
+    writetable(data,fullfile(folder,'figure_06_data.csv'));
+    exportgraphics(fig,fullfile(folder,'figure_06.pdf'),'ContentType','vector');
 end

@@ -2,7 +2,16 @@ function fig = figure_04()
 % Fig. 4. Resource budgets for the noncommuting Bloch generator.
     folder = fileparts(mfilename('fullpath'));
     data = aps_resource_scan();
-    writetable(data,fullfile(folder,'figure_04_data.csv'));
+    % MATLAB stores powers of two exactly. Preserve every decimal digit
+    % through 2^75 and provide the binary exponent for CSV readers.
+    exported = data;
+    used = data.NA>0;
+    exported.NA_bits = zeros(height(data),1);
+    exported.NA_bits(used) = round(log2(data.NA(used)));
+    assert(all(data.NA(used)==2.^exported.NA_bits(used)));
+    exported.NA = compose('%.0f',data.NA);
+    writetable(exported,fullfile(folder,'figure_04_data.csv'));
+    write_summary(data,folder);
     save(fullfile(folder,'figure_04_data.mat'),'data');
 
     % At three quarters of the text width these axes match Fig. 3's 125-point squares.
@@ -76,4 +85,36 @@ function h = curve(ax,rows,line_spec,color,style)
     marks = unique([1:3:height(rows),height(rows)]);
     h = plot(ax,rows.x,rows.queries,line_spec,'Color',color,'MarkerIndices',marks, ...
         'LineWidth',style.line,'MarkerSize',style.marker,'MarkerFaceColor','none');
+end
+
+function write_summary(data,folder)
+    % The final decade consists of eleven grid points, including endpoints.
+    report = struct([]);
+    for s = unique(data.sweep,'stable')'
+        rows = data(data.sweep==s,:);
+        for method = unique(rows.method,'stable')'
+            r = rows(rows.method==method,:);
+            slope = NaN; growth = NaN;
+            if s=="precision"
+                j = 1:height(r);
+                growth = r.queries(end)/r.queries(1);
+            else
+                j = (height(r)-10):height(r);
+                assert(abs(r.x(end)/r.x(j(1))-10)<1e-10);
+                fit = polyfit(log(r.x(j)),log(r.queries(j)),1);
+                slope = fit(1);
+            end
+            report(end+1).sweep = s; %#ok<AGROW>
+            report(end).method = method;
+            report(end).points = length(j);
+            report(end).x_start = r.x(j(1));
+            report(end).x_end = r.x(j(end));
+            report(end).loglog_slope = slope;
+            report(end).end_to_start = growth;
+            report(end).queries_start = r.queries(j(1));
+            report(end).queries_end = r.queries(j(end));
+            report(end).max_uniform_fraction = max(r.uniform_state_error_bound./r.epsilon);
+        end
+    end
+    writetable(struct2table(report),fullfile(folder,'figure_04_summary.csv'));
 end

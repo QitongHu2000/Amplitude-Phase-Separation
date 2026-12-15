@@ -2,6 +2,7 @@ function V = aps_strict_grid(A1, A2, t, degree, grid, segments, method)
 % Original distinct-index quadrature, evaluated by polynomial squaring.
 % The forward dissipative recurrence avoids inverses of decaying operators.
     n = size(A1, 1);
+    alpha = 0;
     h = t / (grid * segments);
     base = complex(zeros(n, n, degree + 1));
     if strcmp(method, 'amplitude')
@@ -9,16 +10,16 @@ function V = aps_strict_grid(A1, A2, t, degree, grid, segments, method)
         base(:, :, 1) = vec * diag(expm1(-vals * h)) * vec';
         H = -1i * A2;
     else
-        alpha = 0;
+        % All powers in the shifted branch share the same positive scalar.
+        % Carry it outside the product to avoid forming 1 + (exp(-40)-1).
         if strcmp(method, 'shifted'), alpha = norm(A1, 2); end
         [vec, vals] = eig(A2, 'vector');
-        base(:, :, 1) = expm1(-alpha * h) * eye(n) ...
-            + exp(-alpha * h) * vec * diag(expm1(-1i * vals * h)) * vec';
+        base(:, :, 1) = vec * diag(expm1(-1i * vals * h)) * vec';
         H = alpha * eye(n) - A1;
     end
     if degree > 0, base(:, :, 2) = (eye(n) + base(:, :, 1)) * (h * H); end
     segment = eye(n) + sum(polynomial_power(base, grid), 3);
-    V = segment^segments;
+    V = exp(-alpha*t) * (segment^segments);
 end
 
 function C = polynomial_product(A, B)

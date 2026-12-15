@@ -55,7 +55,10 @@ function fig = figure_03()
             hold on;
             plot(t_samples, case_data.phase_samples_a, 'LineStyle', 'none', 'Marker', 'o', 'Color', phase_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
-            plot(t_samples, case_data.phase_nonshifted_samples_a, 'LineStyle', 'none', 'Marker', '^', 'Color', phase_nonshifted_color, ...
+            displayed = case_data.phase_nonshifted_samples_a;
+            displayed(displayed < regime_result.trajectory_ylim(1) | ...
+                displayed > regime_result.trajectory_ylim(2)) = NaN;
+            plot(t_samples, displayed, 'LineStyle', 'none', 'Marker', '^', 'Color', phase_nonshifted_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
             plot(t_samples, case_data.amp_samples_a, 'LineStyle', 'none', 'Marker', 's', 'Color', amp_color, ...
             'LineWidth', figure_line_width, 'MarkerSize', marker_size, 'MarkerFaceColor', 'none');
@@ -63,6 +66,8 @@ function fig = figure_03()
             box on;
             xlim([min(regime_result.t_truth), max(regime_result.t_truth)]);
             ylim(regime_result.trajectory_ylim);
+            mark_overflow(gca,t_samples,case_data.phase_nonshifted_samples_a, ...
+                regime_result.trajectory_ylim,phase_nonshifted_color);
             xlabel('$t$', 'Interpreter', 'latex', 'FontSize', label_font_size);
             ylabel(component_label, 'Interpreter', 'latex', 'FontSize', label_font_size);
             title(sprintf('$\\textbf{(%s)}\\; \\textrm{%s},\\ N_t=%d$', trajectory_panel_labels(trajectory_panel_idx), regime_result.label, case_spec.Nt), ...
@@ -108,10 +113,14 @@ function fig = figure_03()
     lg = aps_legend(legend_axes,legend_handles, ...
         {'Ground truth','Phase-driven shifted','Phase-driven non-shifted','Amplitude-driven'});
     lg.Layout.Tile = 'south';
-    set(fig, 'PaperPositionMode', 'auto');
+    set(fig,'PaperPositionMode','auto');
     drawnow;
-    exportgraphics(fig, fullfile(script_dir, 'figure_03.pdf'), 'Resolution', 300);
-    save(fullfile(script_dir, 'figure_03_data.mat'), 'regime_results', 'regime_specs', 't_samples', 'Nm_shared', 'Nt_cases');
+    exportgraphics(fig, fullfile(script_dir,'figure_03.pdf'),'ContentType','vector');
+    endpoints = aps_endpoint_controls(regime_results,Nm_shared,3,script_dir);
+    samples = aps_trajectory_table(regime_results,t_samples,3,script_dir);
+    gaussian = aps_bloch_controls(regime_results{1},Nm_shared,script_dir);
+    save(fullfile(script_dir,'figure_03_data.mat'),'regime_results','regime_specs', ...
+        't_samples','Nm_shared','Nt_cases','endpoints','samples','gaussian');
 
     %%
 end
@@ -140,6 +149,7 @@ function regime_result = build_figure3_regime_data(regime_spec, m0, t_plot, t_sa
 
     regime_result = struct(...
     'label', regime_spec.label, ...
+    'A1', A1, 'A2', A2, 'initial_state', m0, 'indices', 1:3, 'components', ["x" "y" "z"], ...
     't_truth', t_truth, ...
     'truth_traj', truth_traj, ...
     'trajectory_ylim', trajectory_ylim, ...
@@ -280,4 +290,27 @@ function hide_axes_toolbar(ax)
     if isprop(ax, 'Toolbar') && ~isempty(ax.Toolbar)
         ax.Toolbar.Visible = 'off';
     end
+end
+
+function mark_overflow(ax,times,values,limits,color)
+    % One outward flag per component. Simultaneous flags are grouped
+    % at a single sample time. Raw (unclipped) values stay in the files.
+    hold(ax,'on');
+    span = max(times)-min(times);
+    dx = 0.013*span;
+    for edge = 1:2
+        s = 2*edge-3;
+        counts = sum(s*(values-limits(edge))>0,2);
+        for j = find(counts(:)>0)'
+            x = times(j);
+            offsets = ((1:counts(j))-(counts(j)+1)/2)*2.40*dx;
+            for shift = offsets
+                X = x+shift+dx*[-1,1,0];
+                Y = limits(edge)+s*diff(limits)*[0,0,0.028];
+                patch(ax,X,Y,color,'EdgeColor','none','Clipping','off', ...
+                    'FaceColor',0.87*color,'HandleVisibility','off');
+            end
+        end
+    end
+    hold(ax,'off');
 end
